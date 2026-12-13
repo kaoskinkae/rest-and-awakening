@@ -31,3 +31,5 @@ An initial suggestion from ChatGPT led me to test `SSDT-Mouse-Keyboard.aml`. It 
 ## Before testing
 
 Inspect the source against your own ACPI tables. Avoid a global rename. Keep a bootable backup and a way to wake the machine without USB. Test the pair together, repeat the log check and verify normal wake still works. If it fails, revert both changes.
+
+[![GitHub · kaoskinkae | YouTube · Hackintosh España — More than a club...](https://raw.githubusercontent.com/kaoskinkae/kaoskinkae/main/assets/signature.svg)](https://www.youtube.com/channel/UC9ZWGmlQehkUruNIhNRYwBw)
