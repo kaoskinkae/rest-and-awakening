@@ -1,32 +1,29 @@
-## Sleep on a Haswell with Imapro 1.1 and Radeon RX560
+# Diagnosing instant wake on Haswell
 
-Sleep on this computer with the specifications listed above wouldn't go to sleep. I did some research and asked ChapGPT. It gave me two commands I needed to see when it goes to sleep and after sleep, using the following two commands:
+My Haswell system with an **iMacPro1,1** SMBIOS and a **Radeon RX 560** appeared unable to sleep. The first question was whether sleep was blocked or the machine woke immediately.
 
-Check active devices upon waking:
+## Compare the evidence
 
-# pmset -g log | grep "Wake"
+```bash
+pmset -g assertions
+pmset -g log | grep -E 'Sleep|Wake' | tail -n 40
+```
 
-And to see if it went to sleep and woke up correctly:
+The first command shows current power assertions. The second shows recent sleep and wake events. Compare timestamps around a single sleep attempt. An assertion and a wake event point to different stages of the problem.
 
-# pmset -g assertions
+## What I tried
 
-After sending it to ChapGPT, the first option was that a device like a mouse and keyboard present in the system tried to make the system go to sleep but 
-would wake up immediately.
+An initial suggestion from ChatGPT led me to test `SSDT-Mouse-Keyboard.aml`. It did not resolve the issue. A contributor on Hackintosh Spain then explained why the XHC example paired two changes.
 
-The first option was to create an SSDT-Mouse-Keyboard.aml to block the waking of these two devices, but to no avail.
+| Component | Role in the example |
+| --- | --- |
+| XHC-specific rename patch | Renames the original `_PRW` to `XPRW` so the name is available |
+| `SSDT-XHCSPRW.aml` | Supplies replacement wake behavior at the matching controller path |
 
-The second option was to do some research, and that's when two sections were created: SSDT-XHCSPRW.aml and a patch that changed the name of the device: "Rename _PRW to XPRW for XHC."
+![Screenshot](https://github.com/user-attachments/assets/6d37f0a3-b3fd-4e5a-b988-c0d596911523)
 
-This is when ChapGPT didn't know or understand the issue well and assumed that it was only necessary to use the Part. But once a video was published on the Hackintosh Spain channel, a colleague's response completely clarified the issue.
+![Screenshot](https://github.com/user-attachments/assets/3cb94abd-8f71-40ce-9ac3-da81d94de4f2)
 
-"In ACPI architecture, the DSDT is always loaded first because it is the main table that defines the hardware configuration and its methods. SSDTs are secondary tables that can modify or extend the functionality of the DSDT but never directly replace it. For this reason, when we want to modify the behavior of methods already defined in the DSDT, such as the _PRW (Power Resource for Wake) method, we cannot simply define a new method in an SSDT without first performing a "rename" in the ⁠config.plist file. This process consists of renaming _PRW to XPRW, which It prevents the system from recognizing the original method and allows us to define a new _PRW with ⁠Return (Zero)⁠ in an SSDT. The _PRW method is a power management object, and when defined with ⁠Return (Zero)⁠, we indicate that the device does not have the ability to wake the system from sleep. However, if we only create an SSDT with the XPRW method, it will have no effect because XPRW is not an ACPI-recognized method. For the system to accept the modification, the SSDT must contain a new _PRW method with ⁠Return (Zero). This approach is essential for correcting "instant wake" issues in macOS, where certain devices such as USB controllers or network cards can generate unwanted wake-up events.
+## Before testing
 
-
-![Captura de pantalla 2025-05-18 a las 11 08 28](https://github.com/user-attachments/assets/6d37f0a3-b3fd-4e5a-b988-c0d596911523)
-
-![Captura de pantalla 2025-05-18 a las 11 13 06](https://github.com/user-attachments/assets/3cb94abd-8f71-40ce-9ac3-da81d94de4f2)
-
-
-Therefore, if we are having sleep and wake-up issues, this may be the solution. I'm leaving a screenshot of the SSDT and patch, and a zip file of both the compiled and uncompiled SSDTs.
-
-I hope this helps.
+Inspect the source against your own ACPI tables. Avoid a global rename. Keep a bootable backup and a way to wake the machine without USB. Test the pair together, repeat the log check and verify normal wake still works. If it fails, revert both changes.
