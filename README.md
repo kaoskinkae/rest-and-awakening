@@ -1,5 +1,9 @@
 # Diagnosing instant wake on Haswell
 
+> **Original work and credits**
+>
+> Thanks to the **Hackintosh Spain** contributor who explained the paired XHC rename and replacement method. Their name was not recorded in the original notes. For background, see **[Dortania’s instant wake guide](https://dortania.github.io/OpenCore-Post-Install/usb/misc/instant-wake.html)**.
+
 My Haswell system with an **iMacPro1,1** SMBIOS and a **Radeon RX 560** appeared unable to sleep. The first question was whether sleep was blocked or the machine woke immediately.
 
 ## Compare the evidence
